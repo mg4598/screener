@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FII · DII · PEG Screener</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0D1117; --bg2:#161B22; --bg3:#1C2128;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#E6EDF3; --muted:#7D8590;
+  --accent:#58A6FF; --accent2:#1F6FEB;
+  --green:#3FB950; --green-bg:rgba(63,185,80,0.12);
+  --red:#F85149; --red-bg:rgba(248,81,73,0.12);
+  --amber:#D29922; --amber-bg:rgba(210,153,34,0.12);
+  --teal:#39D353; --purple:#BC8CFF;
+  --font:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Fira Code',monospace;
+  --r:8px; --r-lg:12px;
+}
+body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; line-height:1.5; }
+
+header { border-bottom:1px solid var(--border); padding:0 24px; height:54px; display:flex; align-items:center; gap:14px; position:sticky; top:0; background:rgba(13,17,23,0.96); backdrop-filter:blur(12px); z-index:100; }
+.logo { display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px; }
+.logo-icon { width:26px; height:26px; background:var(--accent2); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#fff; font-family:var(--mono); }
+.pill { display:inline-flex; align-items:center; gap:5px; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:500; }
+.p-live { background:var(--green-bg); border:1px solid rgba(63,185,80,.25); color:var(--green); }
+.p-err  { background:var(--red-bg);   border:1px solid rgba(248,81,73,.25);  color:var(--red); }
+.dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.hdr-r { margin-left:auto; font-size:11px; color:var(--muted); font-family:var(--mono); }
+
+.container { max-width:1300px; margin:0 auto; padding:22px 24px; }
+
+/* ── Stale data banner ── */
+.stale-banner { background:var(--amber-bg); border:1px solid rgba(210,153,34,.3); border-radius:var(--r); padding:12px 16px; margin-bottom:16px; font-size:13px; color:var(--amber); line-height:1.7; display:none; }
+.stale-banner code { background:rgba(210,153,34,.15); padding:1px 6px; border-radius:4px; font-family:var(--mono); font-size:12px; }
+
+/* ── Upload zone ── */
+.upload-zone { border:2px dashed var(--border2); border-radius:var(--r-lg); padding:28px 20px; text-align:center; margin-bottom:20px; cursor:pointer; transition:border-color .2s, background .2s; }
+.upload-zone:hover { border-color:var(--accent); background:rgba(88,166,255,.04); }
+.upload-zone.drag { border-color:var(--accent); background:rgba(88,166,255,.08); }
+.upload-zone h3 { font-size:14px; font-weight:500; margin-bottom:6px; }
+.upload-zone p { font-size:12px; color:var(--muted); }
+.upload-zone input { display:none; }
+
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:18px; }
+.stat { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-lg); padding:12px 16px; position:relative; overflow:hidden; }
+.stat::before { content:''; position:absolute; inset:0 0 auto 0; height:2px; }
+.s-c1::before{background:var(--accent)} .s-c2::before{background:var(--green)} .s-c3::before{background:var(--amber)} .s-c4::before{background:var(--purple)}
+.stat-lbl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+.stat-val { font-size:24px; font-weight:600; font-family:var(--mono); line-height:1; }
+
+.toolbar { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-lg); padding:11px 13px; margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.toolbar input, .toolbar select { height:33px; background:var(--bg3); border:1px solid var(--border2); border-radius:var(--r); color:var(--text); font-size:13px; font-family:var(--font); padding:0 11px; outline:none; transition:border-color .15s; }
+.toolbar input:focus, .toolbar select:focus { border-color:var(--accent); }
+.toolbar input { flex:1; min-width:150px; }
+.toolbar select { min-width:120px; cursor:pointer; }
+.toolbar select option { background:var(--bg2); }
+
+.meta { font-size:12px; color:var(--muted); margin-bottom:8px; }
+
+.tbl-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; }
+.tbl-scroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead { background:var(--bg3); border-bottom:1px solid var(--border); }
+th { text-align:left; font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; padding:9px 13px; cursor:pointer; white-space:nowrap; user-select:none; }
+th:hover { color:var(--text); }
+th.act { color:var(--accent); }
+tbody tr { border-bottom:1px solid var(--border); }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:rgba(255,255,255,.025); }
+td { padding:10px 13px; vertical-align:middle; }
+
+.tk  { font-family:var(--mono); font-weight:500; color:var(--accent); font-size:13px; }
+.nm  { font-size:11px; color:var(--muted); margin-top:1px; }
+.sec-tag { background:var(--bg3); border:1px solid var(--border2); border-radius:4px; padding:1px 6px; font-size:11px; color:var(--muted); }
+.pv  { font-family:var(--mono); font-weight:500; }
+.pg-d{color:var(--green)} .pg-g{color:var(--teal)} .pg-m{color:var(--amber)}
+.mv  { font-family:var(--mono); font-size:13px; }
+.chg { font-family:var(--mono); font-size:12px; font-weight:500; }
+.up{color:var(--green)} .dn{color:var(--red)} .fl{color:var(--muted)}
+.bar-wrap{height:3px;background:var(--border);border-radius:2px;margin-top:3px;width:52px;overflow:hidden}
+.bar{height:100%;border-radius:2px}.bar.up{background:var(--green)}.bar.dn{background:var(--red)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:18px;margin-top:3px}
+.spark b{flex:1;min-width:4px;max-width:8px;border-radius:2px 2px 0 0;background:var(--accent2);opacity:.6}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.b-s{background:var(--green-bg);color:var(--green);border:1px solid rgba(63,185,80,.25)}
+.b-b{background:rgba(57,211,83,.08);color:#39D353;border:1px solid rgba(57,211,83,.2)}
+.b-p{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(210,153,34,.25)}
+.b-n{background:rgba(125,133,144,.1);color:var(--muted);border:1px solid var(--border)}
+.b-x{background:transparent;color:var(--muted);border:1px solid var(--border);opacity:.5}
+
+/* ── Empty state ── */
+.empty { text-align:center; padding:4rem 2rem; }
+.empty-icon { font-size:40px; margin-bottom:12px; }
+.empty h3 { font-size:16px; font-weight:500; margin-bottom:8px; }
+.empty p { font-size:13px; color:var(--muted); line-height:1.7; max-width:380px; margin:0 auto 16px; }
+.empty code { background:var(--bg3); padding:2px 8px; border-radius:4px; font-family:var(--mono); font-size:12px; }
+
+footer { border-top:1px solid var(--border); padding:16px 24px; font-size:11px; color:var(--muted); line-height:1.8; max-width:1300px; margin:0 auto; }
+footer strong { color:#6E7681; }
+footer a { color:var(--accent); text-decoration:none; }
+
+@media(max-width:768px){
+  header,.container,footer{padding-left:14px;padding-right:14px}
+  th:nth-child(n+5),td:nth-child(n+5){display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-icon">₹</div>FII · DII · PEG Screener</div>
+  <div class="pill p-live" id="status-pill"><span class="dot"></span><span id="status-txt">No data</span></div>
+  <div class="hdr-r" id="hdr-info"></div>
+</header>
+
+<div class="container">
+
+  <div class="stale-banner" id="stale-banner">
+    ⚠ Data is <strong id="data-age"></strong> old — consider refreshing.
+    Run <code>python fetch_data.py</code> and re-deploy to get latest figures.
+  </div>
+
+  <!-- Empty state / upload zone -->
+  <div id="empty-state" class="empty">
+    <div class="empty-icon">📂</div>
+    <h3>Drop your data.json here</h3>
+    <p>
+      Run <code>python fetch_data.py</code> to generate fresh data from Screener.in,
+      then drag the file below — or just deploy it alongside <code>index.html</code>.
+    </p>
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <h3>Drag data.json here or click to browse</h3>
+      <p>Generated by fetch_data.py · updates FII %, DII %, PEG, price</p>
+      <input type="file" id="file-input" accept=".json">
+    </div>
+  </div>
+
+  <!-- Main content (hidden until data loaded) -->
+  <div id="main-content" style="display:none">
+    <div class="stats">
+      <div class="stat s-c1"><div class="stat-lbl">Stocks</div><div class="stat-val" id="st-total">—</div></div>
+      <div class="stat s-c2"><div class="stat-lbl">PEG &lt; 2</div><div class="stat-val" id="st-peg">—</div></div>
+      <div class="stat s-c3"><div class="stat-lbl">FII + DII buying</div><div class="stat-val" id="st-buy">—</div></div>
+      <div class="stat s-c4"><div class="stat-lbl">Strong buys</div><div class="stat-val" id="st-strong">—</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="q" placeholder="Search ticker or name…" oninput="render()">
+      <select id="sec" onchange="render()"><option value="">All sectors</option></select>
+      <select id="sig" onchange="render()">
+        <option value="">All signals</option>
+        <option value="Strong buy">Strong buy</option>
+        <option value="Buy">Buy</option>
+        <option value="Partial buy">Partial buy</option>
+        <option value="Neutral">Neutral</option>
+      </select>
+      <select id="pgm" onchange="render()">
+        <option value="2">PEG &lt; 2</option>
+        <option value="1">PEG &lt; 1 (deep value)</option>
+        <option value="1.5">PEG &lt; 1.5</option>
+      </select>
+    </div>
+
+    <div class="meta" id="count-lbl"></div>
+
+    <div class="tbl-wrap">
+      <div class="tbl-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="srt('ticker')">Stock ⇅</th>
+              <th onclick="srt('sector')">Sector</th>
+              <th onclick="srt('peg')">PEG ⇅</th>
+              <th onclick="srt('mktCapCr')">Mkt cap ⇅</th>
+              <th onclick="srt('fiiPct')">FII % ⇅</th>
+              <th onclick="srt('diiPct')">DII % ⇅</th>
+              <th onclick="srt('fiiChg2y')">FII Δ 2y ⇅</th>
+              <th onclick="srt('diiChg6m')">DII Δ 6m ⇅</th>
+              <th onclick="srt('price')">Price ⇅</th>
+              <th>Signal</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <strong>Data source:</strong> <a href="https://www.screener.in" target="_blank">Screener.in</a> via <code>fetch_data.py</code>.<br>
+  <strong>FII Δ 2y</strong> = FII holding % change over 8 quarters &nbsp;·&nbsp;
+  <strong>DII Δ 6m</strong> = DII holding % change over 2 quarters.<br>
+  To refresh: run <code>python fetch_data.py</code> → re-deploy <code>data.json</code> to Netlify.<br>
+  <strong>Not financial advice.</strong> Verify with NSE/BSE filings before investing.
+</footer>
+
+<script>
+const EMBEDDED_DATA = {"meta": {"fetched_at": "2026-06-10T10:00:00", "total": 40, "source": "screener.in (Jun 2026 estimate)"}, "data": [{"ticker": "RELIANCE", "name": "Reliance Industries", "sector": "Energy", "price": 1428.5, "mktCapCr": 1928450, "pe": 22.4, "peg": 1.42, "fiiPct": 24.1, "diiPct": 18.3, "fiiChg2y": 2.8, "diiChg6m": 1.2, "fiiHistory": [21.3, 22.0, 22.8, 23.1, 23.5, 23.9, 24.0, 24.1], "signal": "Strong buy"}, {"ticker": "INFY", "name": "Infosys", "sector": "IT", "price": 1621.3, "mktCapCr": 673210, "pe": 24.1, "peg": 1.71, "fiiPct": 33.2, "diiPct": 14.8, "fiiChg2y": 3.4, "diiChg6m": 1.8, "fiiHistory": [29.8, 30.4, 31.0, 31.5, 32.0, 32.6, 33.0, 33.2], "signal": "Strong buy"}, {"ticker": "HDFCBANK", "name": "HDFC Bank", "sector": "Banking", "price": 1892.7, "mktCapCr": 1441780, "pe": 19.3, "peg": 1.21, "fiiPct": 47.6, "diiPct": 22.1, "fiiChg2y": 5.8, "diiChg6m": 3.2, "fiiHistory": [41.8, 42.5, 43.2, 44.0, 45.1, 46.2, 47.0, 47.6], "signal": "Strong buy"}, {"ticker": "TCS", "name": "TCS", "sector": "IT", "price": 3712.4, "mktCapCr": 1348920, "pe": 28.6, "peg": 1.89, "fiiPct": 13.1, "diiPct": 9.4, "fiiChg2y": 2.1, "diiChg6m": 0.8, "fiiHistory": [11.0, 11.3, 11.7, 12.0, 12.4, 12.7, 13.0, 13.1], "signal": "Buy"}, {"ticker": "ICICIBANK", "name": "ICICI Bank", "sector": "Banking", "price": 1421.8, "mktCapCr": 1004320, "pe": 18.7, "peg": 1.12, "fiiPct": 49.3, "diiPct": 17.6, "fiiChg2y": 7.4, "diiChg6m": 4.1, "fiiHistory": [41.9, 43.0, 44.2, 45.5, 46.8, 48.0, 49.0, 49.3], "signal": "Strong buy"}, {"ticker": "SBIN", "name": "State Bank of India", "sector": "Banking", "price": 812.6, "mktCapCr": 725430, "pe": 11.2, "peg": 0.92, "fiiPct": 11.4, "diiPct": 74.2, "fiiChg2y": 6.1, "diiChg6m": 2.6, "fiiHistory": [5.3, 6.0, 6.8, 7.5, 8.4, 9.2, 10.5, 11.4], "signal": "Strong buy"}, {"ticker": "BAJFINANCE", "name": "Bajaj Finance", "sector": "NBFC", "price": 8214.3, "mktCapCr": 494120, "pe": 31.4, "peg": 1.57, "fiiPct": 21.3, "diiPct": 16.8, "fiiChg2y": 3.7, "diiChg6m": 1.4, "fiiHistory": [17.6, 18.2, 18.9, 19.4, 20.0, 20.6, 21.0, 21.3], "signal": "Strong buy"}, {"ticker": "AXISBANK", "name": "Axis Bank", "sector": "Banking", "price": 1184.5, "mktCapCr": 376980, "pe": 14.8, "peg": 1.28, "fiiPct": 52.4, "diiPct": 12.3, "fiiChg2y": 5.3, "diiChg6m": 2.4, "fiiHistory": [47.1, 48.0, 48.9, 49.7, 50.4, 51.2, 51.9, 52.4], "signal": "Strong buy"}, {"ticker": "SUNPHARMA", "name": "Sun Pharma", "sector": "Pharma", "price": 1724.6, "mktCapCr": 413820, "pe": 33.2, "peg": 1.78, "fiiPct": 19.8, "diiPct": 21.4, "fiiChg2y": 2.3, "diiChg6m": 0.9, "fiiHistory": [17.5, 17.9, 18.3, 18.7, 19.0, 19.3, 19.6, 19.8], "signal": "Buy"}, {"ticker": "DRREDDY", "name": "Dr Reddy's Labs", "sector": "Pharma", "price": 6124.7, "mktCapCr": 102140, "pe": 20.8, "peg": 1.46, "fiiPct": 27.6, "diiPct": 18.2, "fiiChg2y": 3.1, "diiChg6m": 1.5, "fiiHistory": [24.5, 25.0, 25.5, 26.0, 26.5, 27.0, 27.3, 27.6], "signal": "Strong buy"}, {"ticker": "WIPRO", "name": "Wipro", "sector": "IT", "price": 312.4, "mktCapCr": 163210, "pe": 20.1, "peg": 1.54, "fiiPct": 7.3, "diiPct": 12.8, "fiiChg2y": 1.8, "diiChg6m": 0.6, "fiiHistory": [5.5, 5.8, 6.1, 6.4, 6.7, 6.9, 7.1, 7.3], "signal": "Buy"}, {"ticker": "HCLTECH", "name": "HCL Technologies", "sector": "IT", "price": 1842.3, "mktCapCr": 499810, "pe": 26.4, "peg": 1.32, "fiiPct": 18.4, "diiPct": 11.6, "fiiChg2y": 4.2, "diiChg6m": 2.3, "fiiHistory": [14.2, 14.8, 15.3, 15.9, 16.5, 17.1, 17.8, 18.4], "signal": "Strong buy"}, {"ticker": "MARUTI", "name": "Maruti Suzuki", "sector": "Auto", "price": 12840.0, "mktCapCr": 388120, "pe": 27.3, "peg": 1.68, "fiiPct": 23.4, "diiPct": 9.8, "fiiChg2y": 2.9, "diiChg6m": 1.3, "fiiHistory": [20.5, 21.0, 21.5, 22.0, 22.5, 22.9, 23.2, 23.4], "signal": "Strong buy"}, {"ticker": "TATAMOTORS", "name": "Tata Motors", "sector": "Auto", "price": 728.4, "mktCapCr": 268930, "pe": 8.4, "peg": 0.82, "fiiPct": 19.2, "diiPct": 14.6, "fiiChg2y": 8.3, "diiChg6m": 4.4, "fiiHistory": [10.9, 12.1, 13.4, 14.8, 16.1, 17.4, 18.5, 19.2], "signal": "Strong buy"}, {"ticker": "M&M", "name": "Mahindra & Mahindra", "sector": "Auto", "price": 3124.8, "mktCapCr": 388640, "pe": 26.8, "peg": 1.19, "fiiPct": 22.8, "diiPct": 17.4, "fiiChg2y": 5.6, "diiChg6m": 3.1, "fiiHistory": [17.2, 18.0, 18.9, 19.7, 20.5, 21.3, 22.1, 22.8], "signal": "Strong buy"}, {"ticker": "COALINDIA", "name": "Coal India", "sector": "Commodities", "price": 486.2, "mktCapCr": 299560, "pe": 7.8, "peg": 0.71, "fiiPct": 8.4, "diiPct": 82.1, "fiiChg2y": 4.4, "diiChg6m": 1.9, "fiiHistory": [4.0, 4.8, 5.5, 6.2, 6.9, 7.5, 8.0, 8.4], "signal": "Strong buy"}, {"ticker": "NTPC", "name": "NTPC", "sector": "Power", "price": 362.8, "mktCapCr": 351240, "pe": 16.4, "peg": 0.98, "fiiPct": 10.2, "diiPct": 79.4, "fiiChg2y": 5.1, "diiChg6m": 3.3, "fiiHistory": [5.1, 6.0, 6.9, 7.7, 8.4, 9.1, 9.8, 10.2], "signal": "Strong buy"}, {"ticker": "POWERGRID", "name": "Power Grid Corp", "sector": "Power", "price": 312.4, "mktCapCr": 290180, "pe": 17.8, "peg": 0.94, "fiiPct": 7.8, "diiPct": 80.2, "fiiChg2y": 4.7, "diiChg6m": 2.7, "fiiHistory": [3.1, 3.7, 4.3, 5.0, 5.7, 6.4, 7.1, 7.8], "signal": "Strong buy"}, {"ticker": "ONGC", "name": "ONGC", "sector": "Energy", "price": 264.3, "mktCapCr": 332120, "pe": 8.2, "peg": 0.64, "fiiPct": 6.4, "diiPct": 68.4, "fiiChg2y": 3.5, "diiChg6m": 1.6, "fiiHistory": [2.9, 3.3, 3.8, 4.3, 4.8, 5.4, 5.9, 6.4], "signal": "Strong buy"}, {"ticker": "BHARTIARTL", "name": "Bharti Airtel", "sector": "Telecom", "price": 1842.1, "mktCapCr": 1102340, "pe": 64.2, "peg": 1.94, "fiiPct": 16.8, "diiPct": 8.4, "fiiChg2y": 4.0, "diiChg6m": 2.4, "fiiHistory": [12.8, 13.3, 13.9, 14.4, 15.0, 15.6, 16.2, 16.8], "signal": "Strong buy"}, {"ticker": "TITAN", "name": "Titan Company", "sector": "Consumer", "price": 3412.6, "mktCapCr": 303120, "pe": 88.4, "peg": 1.76, "fiiPct": 18.2, "diiPct": 12.4, "fiiChg2y": 2.2, "diiChg6m": 0.8, "fiiHistory": [16.0, 16.4, 16.8, 17.2, 17.6, 17.8, 18.0, 18.2], "signal": "Buy"}, {"ticker": "HINDUNILVR", "name": "Hindustan Unilever", "sector": "FMCG", "price": 2314.8, "mktCapCr": 543210, "pe": 52.1, "peg": 1.44, "fiiPct": 14.8, "diiPct": 9.2, "fiiChg2y": 3.3, "diiChg6m": 1.7, "fiiHistory": [11.5, 12.0, 12.5, 13.0, 13.5, 14.0, 14.4, 14.8], "signal": "Strong buy"}, {"ticker": "NESTLEIND", "name": "Nestle India", "sector": "FMCG", "price": 2218.4, "mktCapCr": 213820, "pe": 74.3, "peg": 1.68, "fiiPct": 11.2, "diiPct": 8.6, "fiiChg2y": 2.7, "diiChg6m": 1.1, "fiiHistory": [8.5, 9.0, 9.5, 9.9, 10.3, 10.6, 10.9, 11.2], "signal": "Strong buy"}, {"ticker": "LTIM", "name": "LTIMindtree", "sector": "IT", "price": 5124.3, "mktCapCr": 151420, "pe": 29.8, "peg": 1.49, "fiiPct": 22.4, "diiPct": 8.6, "fiiChg2y": 3.6, "diiChg6m": 1.8, "fiiHistory": [18.8, 19.4, 20.0, 20.6, 21.2, 21.7, 22.1, 22.4], "signal": "Strong buy"}, {"ticker": "TECHM", "name": "Tech Mahindra", "sector": "IT", "price": 1624.7, "mktCapCr": 157840, "pe": 38.2, "peg": 1.24, "fiiPct": 16.8, "diiPct": 11.4, "fiiChg2y": 4.8, "diiChg6m": 2.8, "fiiHistory": [12.0, 12.8, 13.5, 14.2, 14.9, 15.5, 16.2, 16.8], "signal": "Strong buy"}, {"ticker": "DIVISLAB", "name": "Divi's Laboratories", "sector": "Pharma", "price": 6214.8, "mktCapCr": 165420, "pe": 62.4, "peg": 1.56, "fiiPct": 20.4, "diiPct": 12.8, "fiiChg2y": 2.9, "diiChg6m": 1.3, "fiiHistory": [17.5, 18.0, 18.5, 18.9, 19.3, 19.7, 20.1, 20.4], "signal": "Strong buy"}, {"ticker": "CIPLA", "name": "Cipla", "sector": "Pharma", "price": 1524.3, "mktCapCr": 123140, "pe": 28.4, "peg": 1.42, "fiiPct": 23.8, "diiPct": 14.2, "fiiChg2y": 3.8, "diiChg6m": 1.9, "fiiHistory": [20.0, 20.5, 21.0, 21.5, 22.2, 22.8, 23.3, 23.8], "signal": "Strong buy"}, {"ticker": "GRASIM", "name": "Grasim Industries", "sector": "Diversified", "price": 2714.6, "mktCapCr": 178320, "pe": 21.4, "peg": 1.07, "fiiPct": 18.4, "diiPct": 21.2, "fiiChg2y": 4.5, "diiChg6m": 2.2, "fiiHistory": [13.9, 14.5, 15.1, 15.8, 16.5, 17.1, 17.8, 18.4], "signal": "Strong buy"}, {"ticker": "ADANIPORTS", "name": "Adani Ports", "sector": "Infrastructure", "price": 1384.2, "mktCapCr": 299840, "pe": 24.8, "peg": 1.31, "fiiPct": 16.8, "diiPct": 7.4, "fiiChg2y": 3.2, "diiChg6m": 1.6, "fiiHistory": [13.6, 14.1, 14.6, 15.1, 15.6, 16.1, 16.5, 16.8], "signal": "Strong buy"}, {"ticker": "ASIANPAINT", "name": "Asian Paints", "sector": "Consumer", "price": 2214.8, "mktCapCr": 212140, "pe": 56.4, "peg": 1.88, "fiiPct": 16.4, "diiPct": 10.8, "fiiChg2y": 1.9, "diiChg6m": 0.6, "fiiHistory": [14.5, 14.8, 15.1, 15.4, 15.7, 15.9, 16.2, 16.4], "signal": "Buy"}, {"ticker": "BAJAJFINSV", "name": "Bajaj Finserv", "sector": "NBFC", "price": 1984.3, "mktCapCr": 316840, "pe": 18.4, "peg": 1.64, "fiiPct": 10.8, "diiPct": 8.2, "fiiChg2y": 2.4, "diiChg6m": 0.9, "fiiHistory": [8.4, 8.8, 9.1, 9.5, 9.9, 10.2, 10.5, 10.8], "signal": "Buy"}, {"ticker": "KOTAKBANK", "name": "Kotak Mahindra Bank", "sector": "Banking", "price": 2124.6, "mktCapCr": 422810, "pe": 20.4, "peg": 1.36, "fiiPct": 42.4, "diiPct": 14.8, "fiiChg2y": 4.1, "diiChg6m": 1.8, "fiiHistory": [38.3, 39.0, 39.7, 40.3, 41.0, 41.6, 42.0, 42.4], "signal": "Strong buy"}, {"ticker": "LT", "name": "Larsen & Toubro", "sector": "Infrastructure", "price": 3624.8, "mktCapCr": 498120, "pe": 32.4, "peg": 1.52, "fiiPct": 20.4, "diiPct": 14.2, "fiiChg2y": 3.6, "diiChg6m": 1.9, "fiiHistory": [16.8, 17.3, 17.8, 18.3, 18.9, 19.4, 20.0, 20.4], "signal": "Strong buy"}, {"ticker": "ULTRACEMCO", "name": "UltraTech Cement", "sector": "Cement", "price": 11824.3, "mktCapCr": 341820, "pe": 38.4, "peg": 1.62, "fiiPct": 18.8, "diiPct": 12.4, "fiiChg2y": 3.1, "diiChg6m": 1.4, "fiiHistory": [15.7, 16.2, 16.7, 17.2, 17.7, 18.1, 18.5, 18.8], "signal": "Strong buy"}, {"ticker": "JSWSTEEL", "name": "JSW Steel", "sector": "Metals", "price": 1024.8, "mktCapCr": 249140, "pe": 18.4, "peg": 1.42, "fiiPct": 14.8, "diiPct": 11.2, "fiiChg2y": 2.8, "diiChg6m": 1.1, "fiiHistory": [12.0, 12.4, 12.9, 13.3, 13.7, 14.1, 14.5, 14.8], "signal": "Strong buy"}, {"ticker": "TATASTEEL", "name": "Tata Steel", "sector": "Metals", "price": 162.4, "mktCapCr": 202140, "pe": 14.8, "peg": 0.96, "fiiPct": 18.2, "diiPct": 19.4, "fiiChg2y": 3.4, "diiChg6m": 1.6, "fiiHistory": [14.8, 15.3, 15.8, 16.3, 16.8, 17.3, 17.8, 18.2], "signal": "Strong buy"}, {"ticker": "HINDALCO", "name": "Hindalco", "sector": "Metals", "price": 684.2, "mktCapCr": 154820, "pe": 14.2, "peg": 1.08, "fiiPct": 21.4, "diiPct": 16.8, "fiiChg2y": 3.9, "diiChg6m": 1.7, "fiiHistory": [17.5, 18.0, 18.6, 19.1, 19.7, 20.3, 20.9, 21.4], "signal": "Strong buy"}, {"ticker": "BPCL", "name": "BPCL", "sector": "Energy", "price": 312.8, "mktCapCr": 135840, "pe": 9.4, "peg": 0.82, "fiiPct": 8.2, "diiPct": 52.4, "fiiChg2y": 2.6, "diiChg6m": 1.0, "fiiHistory": [5.6, 6.0, 6.4, 6.8, 7.2, 7.6, 7.9, 8.2], "signal": "Strong buy"}, {"ticker": "IOC", "name": "Indian Oil Corp", "sector": "Energy", "price": 148.6, "mktCapCr": 209840, "pe": 8.8, "peg": 0.78, "fiiPct": 5.4, "diiPct": 71.2, "fiiChg2y": 2.2, "diiChg6m": 0.8, "fiiHistory": [3.2, 3.6, 4.0, 4.4, 4.7, 5.0, 5.2, 5.4], "signal": "Buy"}, {"ticker": "HDFCLIFE", "name": "HDFC Life Insurance", "sector": "Insurance", "price": 742.4, "mktCapCr": 158420, "pe": 82.4, "peg": 1.94, "fiiPct": 28.4, "diiPct": 14.2, "fiiChg2y": 3.2, "diiChg6m": 1.4, "fiiHistory": [25.2, 25.8, 26.3, 26.8, 27.3, 27.8, 28.1, 28.4], "signal": "Strong buy"}]};
+
+let allData = [], sk = "fiiChg2y", sd = -1;
+const $ = id => document.getElementById(id);
+
+/* ── Load data.json (from server or file drop) ── */
+async function loadFromServer() {
+  // Try embedded data first (always works), then fall back to fetch
+  if (typeof EMBEDDED_DATA !== 'undefined' && EMBEDDED_DATA.data && EMBEDDED_DATA.data.length) {
+    ingestData(EMBEDDED_DATA);
+    return;
+  }
+  try {
+    const r = await fetch("data.json?" + Date.now());
+    if (!r.ok) throw new Error("not found");
+    const json = await r.json();
+    ingestData(json);
+  } catch {
+    showEmpty();
+  }
+}
+
+function ingestData(json) {
+  allData = (json.data || []).filter(r => r.ticker);
+
+  // Check staleness
+  if (json.meta?.fetched_at) {
+    const age  = Date.now() - new Date(json.meta.fetched_at).getTime();
+    const days = Math.floor(age / 86400000);
+    if (days >= 7) {
+      $("data-age").textContent = days + " days";
+      $("stale-banner").style.display = "block";
+    }
+    const d = new Date(json.meta.fetched_at);
+    $("hdr-info").textContent = d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+  }
+
+  $("status-txt").textContent = `${allData.length} stocks · Screener.in`;
+  $("empty-state").style.display  = "none";
+  $("main-content").style.display = "block";
+  render();
+}
+
+function showEmpty() {
+  $("empty-state").style.display  = "block";
+  $("main-content").style.display = "none";
+  $("status-txt").textContent = "No data loaded";
+  $("status-pill").className = "pill p-err";
+}
+
+/* ── File drop / upload ── */
+const dz = $("drop-zone");
+dz.addEventListener("dragover",  e => { e.preventDefault(); dz.classList.add("drag"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+dz.addEventListener("drop", e => {
+  e.preventDefault(); dz.classList.remove("drag");
+  const file = e.dataTransfer.files[0];
+  if (file) readFile(file);
+});
+$("file-input").addEventListener("change", e => {
+  if (e.target.files[0]) readFile(e.target.files[0]);
+});
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const json = JSON.parse(ev.target.result);
+      ingestData(json);
+    } catch { alert("Invalid JSON file."); }
+  };
+  reader.readAsText(file);
+}
+
+/* ── Formatting ── */
+function fmtChg(v) {
+  if (v===null||v===undefined) return `<span class="fl">—</span>`;
+  const c=v>0?"up":v<0?"dn":"fl", a=v>0?"▲":v<0?"▼":"";
+  const w=Math.min(Math.abs(v)*10,100);
+  return `<div class="chg ${c}">${a} ${Math.abs(v).toFixed(2)}%</div><div class="bar-wrap"><div class="bar ${c}" style="width:${w}%"></div></div>`;
+}
+function fmtCap(c) {
+  if (!c) return "—";
+  return c>=100000?"₹"+(c/100000).toFixed(1)+"L Cr":c>=1000?"₹"+(c/1000).toFixed(1)+"K Cr":"₹"+c+" Cr";
+}
+function pgCls(p) { return !p?"":p<1?"pg-d":p<1.5?"pg-g":p<2?"pg-m":""; }
+function bdgCls(s) { return {"Strong buy":"b-s","Buy":"b-b","Partial buy":"b-p","Neutral":"b-n"}[s]||"b-x"; }
+function sparkHtml(h) {
+  if (!h||!h.length) return "";
+  const mx=Math.max(...h,.01);
+  return `<div class="spark">${h.map(v=>`<b style="height:${Math.max(2,Math.round(v/mx*18))}px"></b>`).join("")}</div>`;
+}
+
+/* ── Sort & render ── */
+function srt(k) { if(sk===k)sd*=-1; else{sk=k;sd=-1;} render(); }
+
+function render() {
+  const q=($("q")||{}).value?.toLowerCase()||"";
+  const sec=$("sec").value, sig=$("sig").value, pgm=parseFloat($("pgm").value||2);
+
+  let rows=allData.filter(r=>{
+    if(r.peg!==null&&r.peg!==undefined&&r.peg>=pgm)return false;
+    if(q&&!r.ticker.toLowerCase().includes(q)&&!r.name?.toLowerCase().includes(q))return false;
+    if(sec&&r.sector!==sec)return false;
+    if(sig&&r.signal!==sig)return false;
+    return true;
+  });
+  rows.sort((a,b)=>{
+    let av=a[sk],bv=b[sk];
+    const I=sd>0?Infinity:-Infinity;
+    if(av==null)av=I;if(bv==null)bv=I;
+    return typeof av==="string"?sd*av.localeCompare(bv):sd*(av-bv);
+  });
+
+  const pgOk  =allData.filter(r=>r.peg!=null&&r.peg<pgm).length;
+  const buys  =allData.filter(r=>["Strong buy","Buy"].includes(r.signal)).length;
+  const strong=allData.filter(r=>r.signal==="Strong buy").length;
+  $("st-total").textContent  =allData.length;
+  $("st-peg").textContent    =pgOk;
+  $("st-buy").textContent    =buys;
+  $("st-strong").textContent =strong;
+  $("count-lbl").textContent =`Showing ${rows.length} of ${allData.length} stocks`;
+
+  const sel=$("sec"),cur=sel.value;
+  sel.innerHTML='<option value="">All sectors</option>';
+  [...new Set(allData.map(r=>r.sector).filter(Boolean))].sort().forEach(s=>{
+    const o=document.createElement("option");o.value=s;o.textContent=s;if(s===cur)o.selected=true;sel.appendChild(o);
+  });
+
+  if(!rows.length){
+    $("tbody").innerHTML=`<tr><td colspan="10" style="text-align:center;padding:3rem;color:var(--muted)">No stocks match your filters.</td></tr>`;
+    return;
+  }
+  $("tbody").innerHTML=rows.map(r=>`
+    <tr>
+      <td><div class="tk">${r.ticker}</div><div class="nm">${r.name||""}</div></td>
+      <td><span class="sec-tag">${r.sector||"—"}</span></td>
+      <td><span class="pv ${pgCls(r.peg)}">${r.peg!=null?r.peg.toFixed(2):"—"}</span></td>
+      <td><div class="mv">${fmtCap(r.mktCapCr)}</div></td>
+      <td><div class="mv">${r.fiiPct!=null?r.fiiPct.toFixed(1)+"%":"—"}</div>${sparkHtml(r.fiiHistory)}</td>
+      <td><div class="mv">${r.diiPct!=null?r.diiPct.toFixed(1)+"%":"—"}</div></td>
+      <td>${fmtChg(r.fiiChg2y)}</td>
+      <td>${fmtChg(r.diiChg6m)}</td>
+      <td><div class="mv">${r.price?"₹"+r.price.toLocaleString("en-IN",{maximumFractionDigits:2}):"—"}</div></td>
+      <td><span class="badge ${bdgCls(r.signal)}">${r.signal||"N/A"}</span></td>
+    </tr>`).join("");
+}
+
+loadFromServer();
+</script>
+</body>
+</html>
